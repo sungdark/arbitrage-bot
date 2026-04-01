@@ -1,70 +1,112 @@
-# `@ubiquity/ts-template`
+# Multi-Chain Arbitrage Bot
 
-This template repository includes support for the following:
+> Detects and executes cross-chain arbitrage opportunities for UUSD on Curve Finance pools (Gnosis ↔ Mainnet)
 
-- TypeScript
-- Environment Variables
-- Conventional Commits
-- Automatic deployment to Cloudflare Pages
+## Overview
 
-## Testing
+This bot monitors UUSD price discrepancies between Gnosis Chain and Ethereum Mainnet Curve Finance pools, and calculates/executes arbitrage when profitable.
 
-### Cypress
+### Arbitrage Flow
 
-To test with Cypress Studio UI, run
+When UUSD trades at a discount on Gnosis:
 
-```shell
-yarn cy:open
+```
+Mainnet DAI
+    ↓ Bridge to Gnosis (~5 min)
+Gnosis xDAI/WXDAI
+    ↓ Swap via Curve (~0.04% fee)
+Gnosis UUSD (at discount, e.g., $0.97)
+    ↓ Bridge to Mainnet (~10 min via Across Protocol)
+Mainnet UUSD
+    ↓ Swap via Curve (~0.04% fee)
+Mainnet LUSD
+    ↓ Profit: ~3% - gas costs
 ```
 
-Otherwise, to simply run the tests through the console, run
+## Setup
 
-```shell
-yarn cy:run
+```bash
+# Install dependencies
+yarn install
+
+# Configure environment
+cp .env.example .env
+# Edit .env with your RPC URLs and private key
 ```
 
-### Jest
+### Required Environment Variables
 
-To start Jest tests, run
+```env
+# RPC endpoints (get from Infura, Alchemy, or public endpoints)
+MAINNET_RPC_URL=https://eth.llamarpc.com
+GNOSIS_RPC_URL=https://rpc.ankr.com/gnosis
 
-```shell
+# Wallet (ONLY for live execution - NEVER share!)
+WALLET_PRIVATE_KEY=0x...
+
+# Trading parameters
+TRADE_AMOUNT_DAI=1000
+MIN_PROFIT_USD=10
+MIN_PRICE_DEVIATION=1.0
+```
+
+## Usage
+
+```bash
+# Check current prices and quote (no execution)
+yarn bot:quote
+
+# Single arbitrage check
+yarn bot:once
+
+# Dry run arbitrage monitoring (recommended first)
+yarn bot
+
+# Live execution (when profitable - requires wallet)
+yarn bot:live
+```
+
+## Architecture
+
+```
+src/
+├── bot.ts      # Main entry point, CLI args, daemon loop
+├── config.ts   # All configuration (chains, pools, tokens, params)
+├── curve.ts    # Curve Finance pool interactions (prices, swaps)
+├── bridge.ts   # Cross-chain bridge interactions (Gnosis Bridge, Across)
+├── arb.ts      # Arbitrage calculation and execution logic
+└── index.ts    # Module exports
+```
+
+## Target Pools
+
+| Chain    | Pool Address | Tokens | Fee |
+|----------|-------------|--------|-----|
+| Mainnet  | `factory-stable-ng-164` | DAI, LUSD | 0.04% |
+| Gnosis   | `factory-stable-ng-29` | xDAI, UUSD | 0.04% |
+
+## Development
+
+```bash
+# Type check
+yarn build
+
+# Lint
+yarn format
+
+# Test
 yarn test
 ```
 
-## Sync any repository to latest `ts-template`
+## Disclaimer
 
-A bash function that can do this for you:
+⚠️ **This bot involves real financial transactions.** Always run in dry-run mode first and understand the risks:
 
-```bash
-sync-branch-to-template() {
-  local branch_name
-  branch_name=$(git rev-parse --abbrev-ref HEAD)
-  local original_remote
-  original_remote=$(git remote show | head -n 1)
+- Impermanent loss / temporary losses
+- Bridge failure risk (funds stuck in bridge)
+- MEV/sandwich attack risk
+- Smart contract risk
+- Oracle/price feed risk
+- Slippage exceeding expectations
 
-  # Add the template remote
-  git remote add template https://github.com/ubiquity/ts-template
-
-  # Fetch from the template remote
-  git fetch template development
-
-  if [ "$branch_name" != "HEAD" ]; then
-    # Create a new branch and switch to it
-    git checkout -b "chore/merge-${branch_name}-template"
-
-    # Merge the changes from the template remote
-    git merge template/development --allow-unrelated-histories
-
-    # Switch back to the original branch
-    git checkout "$branch_name"
-
-    # Push the changes to the original remote
-    git push "$original_remote" HEAD:"$branch_name"
-  else
-    echo "You are in a detached HEAD state. Please checkout a branch first."
-  fi
-
-  # Remove the template remote
-  # git remote remove template
-}
-```
+**Use at your own risk.** The authors take no responsibility for losses.
