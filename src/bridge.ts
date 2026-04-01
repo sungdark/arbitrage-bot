@@ -169,7 +169,7 @@ export function buildBridgeTx(
   // Default - Across Protocol relay
   return {
     to: ACROSS_PROTOCOL,
-    data: "0x" + buildAcrossRelayData(token, amount, recipient).toString("hex"),
+    data: buildAcrossRelayData(token, amount, recipient),
     value: 0n,
     gasEstimate: BigInt(250000),
   };

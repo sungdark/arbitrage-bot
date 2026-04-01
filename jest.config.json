@@ -6,5 +6,10 @@
   "collectCoverage": true,
   "coverageReporters": ["json", "lcov", "text", "clover", "json-summary"],
   "reporters": ["default", "jest-junit", "jest-md-dashboard"],
-  "coverageDirectory": "coverage"
+  "coverageDirectory": "coverage",
+  "transform": {
+    "^.+\\.tsx?$": ["ts-jest", {
+      "tsconfig": "./tests/tsconfig.json"
+    }]
+  }
 }
